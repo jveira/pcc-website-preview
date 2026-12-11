@@ -40,7 +40,11 @@ def load_locale_data(locale):
             p.update(es_prog.get(p["slug"], {}))
         es_sto = load("es/stories.json")["items"]
         for s in stories_d:
-            s.update(es_sto.get(s["slug"], {}))
+            overlay = es_sto.get(s["slug"], {})
+            if s["type"] == "article":
+                # Translation cannot change release consent, author, or routing.
+                overlay = {key: overlay[key] for key in ("title", "summary", "heroAlt", "blocks") if key in overlay}
+            s.update(overlay)
         es_yr = load("es/years.json")["items"]
         for y in years_d:
             key = f"{y['year']}-{y.get('program', 'organization') if y['scope'] == 'program' else 'organization'}"
@@ -116,11 +120,11 @@ def normalize_internal_link_arrows(html):
     return _re.sub(pattern, lambda match: match.group(0).replace("↗", "→"), html, flags=_re.S)
 
 
-def write(path, title, description, active, trail, body, indexable=True):
+def write(path, title, description, active, trail, body, indexable=True, social_image=None):
     context = crumb(meta, trail) if trail else ""
     out_path = path if LOCALE == "en" else ("/es" + path)
     head_path = out_path
-    full = head(meta, title, description, head_path, noindex=not indexable) + header(meta, active) + context + \
+    full = head(meta, title, description, head_path, noindex=not indexable, social_image=social_image) + header(meta, active) + context + \
         f'\n<main id="main">{body}\n</main>' + footer(meta, active)
     if LOCALE == "es":
         full = localize_html(full, path)
@@ -740,6 +744,22 @@ def transparency():
           "/transparency/", "", body)
 
 
+def cleared_articles():
+    return [s for s in stories if s["type"] == "article" and s.get("consentStatus") == "cleared"]
+
+
+def article_labels():
+    if LOCALE == "es":
+        return {
+            "feature": "Historia destacada", "read": "Lee la historia", "author": "Por",
+            "program": "Conoce Pedalea con Conciencia", "series": "Desde Cabrera, Santander",
+        }
+    return {
+        "feature": "Featured story", "read": "Read the story", "author": "By",
+        "program": "Explore Pedalea con Conciencia", "series": "From Cabrera, Santander",
+    }
+
+
 def stories_index():
     lead = letters[0]
     lead_film = films[0]
@@ -747,21 +767,76 @@ def stories_index():
         f'<a href="/stories/{l["slug"]}/"><span><strong>{l["year"]}</strong>{esc(l["title"])}'
         + (f': {esc(l["theme"])}' if l["theme"] else '')
         + '</span><span>Read ↗</span></a>' for l in letters)
+    articles = cleared_articles()
+    masthead_cta = f"""<a class="stories-lead-letter" href="/stories/{lead['slug']}/"><span class="eyebrow">Latest letter · {lead['year']}</span><strong>{esc(lead['title'])}</strong><span>{es(lead['summary'])}</span><b>Read the letter <span aria-hidden="true">↗</span></b></a>"""
+    masthead_image = f"""<figure class="masthead-media media-reveal"><a href="{esc(lead_film['videoUrl'])}">{img_slot(lead_film['still'], lead_film['stillAlt'], eager=True)}</a>
+      <figcaption class="meta"><span>{esc(lead_film['meta'])}</span><span>Watch film ↗</span></figcaption></figure>"""
+    remaining_films = films[1:]
+    if articles:
+        story = articles[0]
+        label = article_labels()
+        url = f"/stories/{esc(story['slug'])}/"
+        masthead_cta = f"""<a class="stories-lead-letter" href="{url}"><span class="eyebrow">{label['feature']}</span><strong>{esc(story['title'])}</strong><span>{esc(story['summary'])}</span><b>{label['read']} <span aria-hidden="true">→</span></b></a>"""
+        masthead_image = f"""<figure class="masthead-media media-reveal"><a href="{url}" aria-label="{esc(story['title'])}">{img_slot(story['heroImage'], story['heroAlt'], eager=True)}</a>
+          <figcaption class="meta"><span>{label['series']}</span><span>{label['author']} {esc(story['author'])}</span></figcaption></figure>"""
+        remaining_films = films
+    archive = ""
+    if len(articles) > 1:
+        rows = "".join(
+            f'<a href="/stories/{esc(a["slug"])}/"><span>{esc(a["title"])}</span><span>{label["read"]} →</span></a>'
+            for a in articles[1:]
+        )
+        archive_title = "Más historias" if LOCALE == "es" else "More stories"
+        archive = f'<section class="document-section rule-section"><header class="section-label"><h2>{archive_title}</h2></header><nav class="document-list" aria-label="{archive_title}">{rows}</nav></section>'
+    film_total = (f"{len(remaining_films)} {'videos' if LOCALE == 'es' else 'films'} · YouTube" if articles
+                  else f"{len(remaining_films)} more films · YouTube")
     body = f"""
   <section class="editorial-masthead editorial-masthead--stories rule-section">
     <div class="masthead-copy reveal"><p class="section-kicker">Stories &amp; films</p><h1>In their own words.</h1>
       <p class="masthead-deck">Read letters from the PCC team and watch films from the people leading the programs.</p>
-      <a class="stories-lead-letter" href="/stories/{lead['slug']}/"><span class="eyebrow">Latest letter · {lead['year']}</span><strong>{esc(lead['title'])}</strong><span>{es(lead['summary'])}</span><b>Read the letter <span aria-hidden="true">↗</span></b></a>
+      {masthead_cta}
     </div>
-    <figure class="masthead-media media-reveal"><a href="{esc(lead_film['videoUrl'])}">{img_slot(lead_film['still'], lead_film['stillAlt'], eager=True)}</a>
-      <figcaption class="meta"><span>{esc(lead_film['meta'])}</span><span>Watch film ↗</span></figcaption></figure>
+    {masthead_image}
   </section>
-  <section class="media-section rule-section" aria-labelledby="films-index-h"><header class="section-heading reveal"><div><p class="section-kicker">From the programs</p><h2 id="films-index-h">Films</h2></div><span>{len(films) - 1} more films · YouTube</span></header>
-    <div class="film-grid film-grid--stories film-grid--{len(films) - 1}">{film_cards(films[1:], border_last=False)}</div></section>
+  {archive}
+  <section class="media-section rule-section" aria-labelledby="films-index-h"><header class="section-heading reveal"><div><p class="section-kicker">From the programs</p><h2 id="films-index-h">Films</h2></div><span>{film_total}</span></header>
+    <div class="film-grid film-grid--stories film-grid--{len(remaining_films)}">{film_cards(remaining_films, border_last=False)}</div></section>
   <section class="document-section rule-section reveal"><header class="section-label"><p class="section-kicker">From the PCC team</p><h2>Letters</h2></header><nav class="document-list" aria-label="Year in review letters">{lrows}</nav></section>"""
     write("/stories/", f"Stories & Films | {meta['name']}",
           "Letters from the team and films made with Powerful Children Colombia programs.",
           "/stories/", "", body)
+
+
+def article_pages():
+    label = article_labels()
+    for story in cleared_articles():
+        blocks = []
+        for block in story["blocks"]:
+            if block["type"] == "heading":
+                blocks.append(f'<h2>{esc(block["text"])}</h2>')
+            elif block["type"] == "paragraph":
+                blocks.append(f'<p>{esc(block["text"])}</p>')
+            elif block["type"] == "image":
+                blocks.append(f'<figure class="article-photo"><img src="/assets/img/{esc(block["image"])}" '
+                              f'alt="{esc(block["alt"])}" width="{int(block["width"])}" height="{int(block["height"])}" '
+                              'loading="lazy" decoding="async"></figure>')
+            else:
+                raise ValueError(f"Unknown article block type: {block['type']}")
+        related = "/programs/caminos-nativos/"
+        body = f"""
+  {context_strip('All stories', [('Overview', '#overview', True), ('Story', '#story', False)], local=True, label_href='/stories/')}
+  <header class="article-masthead rule-section" id="overview">
+    <div class="article-column">
+      <p class="section-kicker">{label['series']}</p>
+      <h1>{esc(story['title'])}</h1>
+      <p class="masthead-deck">{esc(story['summary'])}</p>
+      <p class="article-byline">{label['author']} {esc(story['author'])}</p>
+    </div>
+  </header>
+  <article class="article-column article-body" id="story">{''.join(blocks)}</article>
+  {continuation_links('Keep reading', [('All stories', '/stories/'), (label['program'], related)])}"""
+        write(f"/stories/{story['slug']}/", f"{story['title']} | PCC", story["summary"],
+              "/stories/", "", body, social_image=(story["socialImage"], story["heroAlt"]))
 
 
 def story_pages():
@@ -1039,6 +1114,7 @@ def build_locale(locale):
     transparency()
     stories_index()
     story_pages()
+    article_pages()
     about()
     donate()
     earthquake_relief()

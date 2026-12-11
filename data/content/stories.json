@@ -1,6 +1,105 @@
 {
-  "$comment": "Stories collection (letters + films). Letter bodies are selected source-safe passages from powerfulchildrencolombia.org year-in-review pages. Film titles come from PCC's YouTube channel (oEmbed). consentStatus mirrors the CMS guardrail (data/cms-contract.json): only 'cleared' items may render. dateLabel is empty where PCC has not published the date; upload-path months are inference, not fact.",
+  "$comment": "Stories collection (articles, letters, and films). Articles and films render only when their base record's consentStatus is cleared. Letter bodies are selected passages from PCC's year-in-review pages. Film titles come from PCC's YouTube channel.",
   "items": [
+    {
+      "slug": "learning-is-a-two-way-street",
+      "type": "article",
+      "author": "Matthew Evans",
+      "heroImage": "english-class-video-call.webp",
+      "socialImage": "og-learning-is-a-two-way-street.jpg",
+      "consentStatus": "cleared",
+      "title": "Learning is a Two-Way Street: Meet Enzo Petto",
+      "summary": "High school senior Enzo Petto is helping students in Colombia learn English through lessons rooted in culture, curiosity, and connection. Discover how this remarkable volunteer is creating opportunities for his students while learning valuable lessons from them in return.",
+      "heroAlt": "Students in Cabrera and Enzo wave during an online English class",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Learning a new language is about more than just memorizing words and practicing grammar. It’s about understanding culture, connecting with others, and building confidence to communicate outside the classroom. For Enzo Petto, a high school senior from Minnesota and one of Powerful Children Colombia’s impactful volunteers, learning a new language includes exposure to cultural nuance, something he prioritizes teaching his students every Saturday morning. Since 2022, Enzo has taught virtual English lessons to the children in Caminos Nativos: Pedalea con Conciencia (Native Roads: Pedal with Conscience), Powerful Children Colombia’s first established program. The program provides students in Cabrera with mountain bikes and cycling training to strengthen academic achievement and improve children’s physical and emotional well-being."
+        },
+        {
+          "type": "image",
+          "image": "english-volunteer-portrait.webp",
+          "alt": "Enzo wearing a blue polo shirt outdoors",
+          "width": 840,
+          "height": 1120
+        },
+        {
+          "type": "paragraph",
+          "text": "Through interactive lessons, Enzo helps students develop the language skills and cultural awareness to communicate confidently with a wider world. This cultural exchange is a two-way street: while students learn about Enzo’s home state and life in the United States, their teacher learns just as much from them about their communities, traditions, and experiences in Colombia. I had the opportunity to sit down with Enzo and learn more about the importance of his work, the impact on his students, and his personal growth."
+        },
+        {
+          "type": "heading",
+          "text": "Life in the Classroom"
+        },
+        {
+          "type": "image",
+          "image": "english-class-cabrera.webp",
+          "alt": "Students working around a table during an English lesson in Cabrera",
+          "width": 1440,
+          "height": 648
+        },
+        {
+          "type": "paragraph",
+          "text": "Before our conversation, I had the pleasure of attending one of the classes, where I witnessed first-hand Enzo’s ability to bring a lesson to life. Despite the virtual environment and frequent internet outages due to infrastructure challenges, the students are engaged and eager to learn. That day’s lesson focused on the Boundary Waters, a wilderness region in northeastern Minnesota popular for camping and canoeing. Enzo showed videos of the park’s landscapes, advice from park rangers on how to visit safely, and packing videos from individuals preparing for their own trip. The students, who sit in rows of chairs with notebooks, worksheets, and pencils in hand, explained what they noticed in the videos and connected what they’ve learned so far to words, sentences, and grammar they picked up on."
+        },
+        {
+          "type": "paragraph",
+          "text": "Afterwards, they had the chance to think about what they would bring on a trip to the Boundary Waters by writing down their answers, talking in groups, and then sharing them with the class. The remainder of the class consisted of Enzo introducing new vocab words and sentence structures for the students to practice and apply in any outdoor adventure - maybe even a trip to the Boundary Waters themselves one day. The class was filled with special moments like laughter from the students blurting out new words they found enjoyable to say, and questions about life for everyday Americans - a testament to Enzo’s bond with his students."
+        },
+        {
+          "type": "heading",
+          "text": "Taking the First Step"
+        },
+        {
+          "type": "paragraph",
+          "text": "Our conversation started with a question about Enzo’s day-to-day life. When he’s not teaching on Saturday mornings or preparing his next lesson, he’s playing tennis and soccer, involved with student council, and finishing up high school in preparation for college. No stranger to language learning, Enzo speaks Portuguese and Spanish, and is currently learning French. When he visits family in Brazil, he teaches English to his little cousins, moments that would start to develop his creative method of teaching languages and learning from his students. He discovered Powerful Children Colombia (PCC) while exploring his growing passion for language exchange and searching online for organizations that could foster this drive. With a particular interest in Latin America, he wanted to teach English and refine his Spanish at the same time."
+        },
+        {
+          "type": "heading",
+          "text": "Learning From One Another"
+        },
+        {
+          "type": "paragraph",
+          "text": "Enzo uses a unique and effective style of teaching English he calls “culturally nuanced English.” His lessons aren’t just filled with grammar and sentences; they tell a story about how language and culture are intertwined and why understanding the context behind words is essential. For example, Enzo told me about a memorable lesson that focused on grocery stores in both the U.S. and Colombia. The students who primarily rely on small, community-based stores called tiendas for everyday grocery shopping were shown videos of warehouse-sized stores and bulk buying in the U.S. When you’re used to seeing your family only shop for one day’s worth of food, you can imagine the fascination and confusion that comes with watching shoppers buy multiple weeks’ worth of groceries at a Costco. One student asked, “Why does someone need to buy this much toilet paper?”"
+        },
+        {
+          "type": "paragraph",
+          "text": "The students were so interested in the topic that Enzo turned it into a two-part lesson, using newly introduced sentence structures to explore the history of bulk-buying in the U.S. and explain related grocery vocab with cultural context. During that same lesson, some students explained that when a regular customer at a tienda can’t afford to pay that day, shop owners often allow them to pay at a later date, reflecting a deep trust among these tight-knit communities. Culturally nuanced learning prepares students with the knowledge and confidence to navigate different environments."
+        },
+        {
+          "type": "heading",
+          "text": "The Impact"
+        },
+        {
+          "type": "paragraph",
+          "text": "With 4 years of learning behind them, I asked Enzo how his students have grown during that time. He noted that access to consistent English lessons through PCC and a broader cultural understanding have increased their confidence in English courses at their regular schools. He also shared how much he admires their eagerness to come to class and learn early on Saturday mornings before heading to mountain biking events later that same day. They’ve also gained confidence in their abilities, so much so that one of the older students stepped up to lead a lesson and teach his fellow classmates about conditional phrases. As the saying goes, the student has become the teacher. These important skills will open up a variety of pathways and equip the students to pursue their dreams."
+        },
+        {
+          "type": "paragraph",
+          "text": "As for Enzo, I asked about his personal growth after 4 years of teaching. He shared that his students have helped him refine his Spanish and be more confident teaching and improvising in the language when a lesson ends early. This is a valuable skill to carry into his French studies and other teaching opportunities. In fact, his time teaching with PCC inspired him to start Unidos Por El Idioma (United by the Language), a global network of programs that provide more than 650 Spanish-speaking students access to weekly English lessons. Enzo ensures his signature teaching style is implemented across all programs, and students are taught by young peers who help interpret nuanced language, popular media references, and contemporary slang. PCC is a proud partner of Unidos Por El Idioma. Enzo is committed to advancing our collective goals and sharing this mission with others, like his community at home. At his high school’s homecoming drive, he raised over $1,200 for PCC to directly support victims of the devastating August 2026 earthquake in western Colombia."
+        },
+        {
+          "type": "paragraph",
+          "text": "At the end of what was an enriching and insightful conversation, I asked Enzo a very important question. “What advice would you give to another teenager who wants to make a difference in a community but doesn't know where to start?”"
+        },
+        {
+          "type": "paragraph",
+          "text": "He responded with “If you want to make a difference in any community, you need to be willing to grow as well. Learning is a two-way street, and change starts when people learn from each other and work towards their goals together.”"
+        },
+        {
+          "type": "paragraph",
+          "text": "Enzo’s work is far from over. His impact goes far beyond the classroom, shaping his own journey along the way. His dedication is making a difference in the lives of students around the world, and all of us at Powerful Children Colombia are deeply grateful for his contributions and the lasting change he continues to inspire."
+        },
+        {
+          "type": "image",
+          "image": "english-class-video-call.webp",
+          "alt": "Students in Cabrera and Enzo wave during an online English class",
+          "width": 1440,
+          "height": 1080
+        }
+      ],
+      "consentNote": "PCC confirmed permission for the story, accompanying photos, and social preview."
+    },
     {
       "slug": "2025-year-in-review",
       "type": "letter",

@@ -1,6 +1,98 @@
 {
   "$comment": "Spanish overlay for stories.json, keyed by slug. DRAFT TRANSLATIONS of PCC's letters, faithful to the approved English passages; founder review required before production. Film titles stay in English (they are the published titles of the films on PCC's channel); film metadata and alt text are translated. familia poderosa stays as written.",
   "items": {
+    "learning-is-a-two-way-street": {
+      "title": "Aprender va en doble vía: conoce a Enzo Petto",
+      "summary": "Enzo Petto está en el último año de secundaria y les enseña inglés a estudiantes en Colombia. En sus clases, la curiosidad y la cultura acercan a unos y otros. Mientras abre nuevas oportunidades para sus estudiantes, él también aprende de ellos.",
+      "heroAlt": "Los estudiantes de Cabrera y Enzo saludan durante una clase virtual de inglés",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "Aprender un idioma no es solo memorizar palabras y practicar gramática. También es conocer otra cultura, conectar con otras personas y ganar la confianza para hablar fuera del salón. Para Enzo Petto, estudiante de último año de secundaria en Minnesota y voluntario de Powerful Children Colombia, esos matices culturales son parte esencial de las clases que dicta cada sábado por la mañana. Desde 2022 les enseña inglés de forma virtual a los niños y jóvenes de Pedalea con Conciencia, una iniciativa de Caminos Nativos y el primer programa que acompañó Powerful Children Colombia. En Cabrera, el programa les facilita bicicletas de montaña y entrenamiento en ciclismo para apoyar su desempeño escolar y su bienestar físico y emocional."
+        },
+        {
+          "type": "image",
+          "image": "english-volunteer-portrait.webp",
+          "alt": "Enzo al aire libre, con una camiseta polo azul",
+          "width": 840,
+          "height": 1120
+        },
+        {
+          "type": "paragraph",
+          "text": "Con actividades en las que todos participan, Enzo ayuda a sus estudiantes a ganar confianza para hablar inglés y a entender mejor el mundo en el que lo van a usar. El intercambio va en las dos direcciones: mientras ellos conocen Minnesota y la vida en Estados Unidos, Enzo aprende de sus comunidades, sus tradiciones y su día a día en Colombia. Conversé con él para entender qué significa este trabajo para sus estudiantes y qué ha aprendido él en el camino."
+        },
+        {
+          "type": "heading",
+          "text": "Un sábado en clase"
+        },
+        {
+          "type": "image",
+          "image": "english-class-cabrera.webp",
+          "alt": "Estudiantes reunidos alrededor de una mesa durante una clase de inglés en Cabrera",
+          "width": 1440,
+          "height": 648
+        },
+        {
+          "type": "paragraph",
+          "text": "Antes de entrevistarlo, pude asistir a una de sus clases. A pesar de la distancia y de los frecuentes cortes de internet, los estudiantes estaban atentos y con ganas de participar. Ese sábado hablaron de Boundary Waters, una zona natural al noreste de Minnesota donde la gente suele acampar y andar en canoa. Enzo les mostró videos de los paisajes, recomendaciones de guardaparques para visitar la zona con seguridad y hasta ejemplos de cómo empacar para el viaje. Desde sus puestos, con cuadernos, hojas de trabajo y lápices a la mano, los estudiantes contaron qué habían notado y relacionaron lo que veían y escuchaban con el vocabulario y las estructuras que ya habían practicado."
+        },
+        {
+          "type": "paragraph",
+          "text": "Luego cada uno escribió qué llevaría a Boundary Waters. Compararon sus respuestas en grupos y después las compartieron con el resto del salón. Para cerrar, Enzo les enseñó palabras y maneras de armar frases que podían usar en cualquier salida al aire libre. Quién sabe si algún día las usarán en Boundary Waters. Entre una actividad y otra hubo risas cuando encontraban una palabra que les daba gusto pronunciar, y preguntas sobre cómo vive la gente en Estados Unidos. Ahí se notaba la confianza que tienen con Enzo."
+        },
+        {
+          "type": "heading",
+          "text": "Cómo empezó todo"
+        },
+        {
+          "type": "paragraph",
+          "text": "Empecé preguntándole por su día a día. Cuando no está dando clase el sábado o preparando la siguiente, juega tenis y fútbol, participa en el consejo estudiantil y se prepara para ir a la universidad. Ya habla portugués y español y ahora está aprendiendo francés. Cuando visita a su familia en Brasil, les enseña inglés a sus primitos. Ahí empezó a darle forma a su manera de enseñar y a descubrir cuánto podía aprender de quienes tomaban sus clases. Con un interés especial por América Latina, buscó en internet dónde podía enseñar inglés y, al mismo tiempo, mejorar su español. Así conoció a Powerful Children Colombia (PCC)."
+        },
+        {
+          "type": "heading",
+          "text": "Aprender unos de otros"
+        },
+        {
+          "type": "paragraph",
+          "text": "Enzo llama a su método «inglés con contexto cultural». No se trata solo de aprender reglas o armar frases, sino de entender por qué se usan ciertas palabras y qué dicen sobre la vida de la gente. Me contó una clase que recuerda con cariño: la de las compras en Colombia y Estados Unidos. Los estudiantes, acostumbrados a comprar lo del día en tiendas de barrio, vieron videos de almacenes enormes en Estados Unidos donde la gente compra al por mayor. Viendo a alguien en Costco llevarse provisiones para varias semanas, uno preguntó: «¿Para qué necesita alguien comprar tanto papel higiénico?»."
+        },
+        {
+          "type": "paragraph",
+          "text": "El tema les interesó tanto que Enzo le dedicó dos clases. Con las estructuras que acababan de aprender, hablaron de cómo se volvió común comprar al por mayor en Estados Unidos y practicaron el vocabulario de las compras. En esa misma clase, algunos estudiantes le contaron que, si un vecino no tiene con qué pagar ese día, en muchas tiendas le fían. Para Enzo, eso le mostró la confianza que hay entre quienes viven y trabajan en esas comunidades. Entender esas diferencias también les da a los estudiantes herramientas para desenvolverse con más seguridad en otros lugares."
+        },
+        {
+          "type": "heading",
+          "text": "Lo que ha cambiado"
+        },
+        {
+          "type": "paragraph",
+          "text": "Le pregunté qué cambios había visto en sus estudiantes después de cuatro años. Según Enzo, las clases constantes y la posibilidad de conocer otra cultura les han dado más confianza en las clases de inglés de sus colegios. También admira las ganas con que llegan temprano los sábados, incluso cuando ese mismo día tienen una actividad de ciclismo de montaña. Uno de los estudiantes mayores se animó a dirigir una clase y les enseñó a sus compañeros a usar las oraciones condicionales. Esta vez, el estudiante fue el profesor. Esa confianza y esas habilidades les dan más opciones para perseguir lo que quieren hacer."
+        },
+        {
+          "type": "paragraph",
+          "text": "También le pregunté qué había cambiado para él. Sus estudiantes lo han ayudado a afinar su español y a sentirse más tranquilo improvisando en ese idioma si la clase termina antes de lo previsto. Es algo que le sirve para estudiar francés y para seguir enseñando. Su experiencia con PCC también lo inspiró a crear Unidos Por El Idioma, una red internacional de programas que ofrece clases semanales de inglés a más de 650 estudiantes hispanohablantes. Enzo se asegura de que ese enfoque cultural esté presente en todos los programas. Allí, otros jóvenes guían las clases y ayudan a explicar desde referencias de la cultura popular hasta expresiones que se oyen hoy. PCC es aliado de Unidos Por El Idioma. Enzo también ha llevado esta causa a su propia comunidad: durante la celebración de homecoming de su colegio, recaudó más de US$1.200 para que PCC apoyara directamente a las personas afectadas por el terremoto de agosto de 2026 en el occidente de Colombia."
+        },
+        {
+          "type": "paragraph",
+          "text": "Al final de la conversación le hice una última pregunta: «¿Qué consejo le darías a otro adolescente que quiere aportar a una comunidad, pero no sabe por dónde empezar?»."
+        },
+        {
+          "type": "paragraph",
+          "text": "Me respondió: «Si quieres aportar a una comunidad, también tienes que estar dispuesto a crecer. Aprender va en doble vía, y el cambio empieza cuando aprendemos unos de otros y trabajamos juntos por lo que queremos lograr»."
+        },
+        {
+          "type": "paragraph",
+          "text": "El trabajo de Enzo continúa. Lo que ha logrado va más allá del salón de clase y también le ha ayudado a encontrar su propio camino. Su dedicación está haciendo una diferencia en la vida de estudiantes en distintos lugares del mundo. En Powerful Children Colombia le agradecemos todo lo que ha aportado y lo que sigue inspirando."
+        },
+        {
+          "type": "image",
+          "image": "english-class-video-call.webp",
+          "alt": "Los estudiantes de Cabrera y Enzo saludan durante una clase virtual de inglés",
+          "width": 1440,
+          "height": 1080
+        }
+      ]
+    },
     "2025-year-in-review": {
       "title": "Resumen del año 2025",
       "heroAlt": "Collage fotográfico del informe anual 2025 de Powerful Children Colombia",

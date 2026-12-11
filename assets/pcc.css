@@ -811,6 +811,18 @@ html[lang="es"] .relief-commitment > p:last-child { max-width: 34ch; font-size: 
 .letter-layout > .letter-body { max-width: 78ch; padding: clamp(38px,5vw,72px); border-left: 1px solid var(--hairline); }
 .letter-body p { margin: 0 0 18px; font-size: 17px; line-height: 1.72; color: var(--body); }
 .letter-body p:last-child { color: var(--meta); }
+.article-column { max-width: 76ch; margin-inline: auto; padding-inline: var(--gutter); }
+.article-masthead { padding-block: clamp(34px, 6vw, 82px); background: var(--sol-tint); }
+.article-masthead h1 { margin-top: .25em; font-size: clamp(34px, 5vw, 64px); line-height: 1.01; }
+.article-masthead .masthead-deck { margin-top: 16px; }
+.article-byline { margin-top: 22px; font-size: 14px; font-weight: 600; }
+.article-body { padding-block: clamp(34px, 6vw, 68px); color: var(--body); scroll-margin-top: 76px; }
+.article-body p { font-size: clamp(16px, 1.35vw, 18px); line-height: 1.7; }
+.article-body p + p { margin-top: 1em; }
+.article-body h2 { margin: 1.6em 0 .6em; color: var(--ink); font-size: clamp(24px, 3vw, 35px); }
+.article-body .article-photo { margin: clamp(20px, 4vw, 34px) 0; }
+.article-body .article-photo img { height: auto; width: auto; max-height: 62vh; margin-inline: auto; object-fit: contain; }
+.article-body .article-photo:last-child { margin-bottom: 0; }
 .graph-context { padding: clamp(34px,5vw,64px) var(--gutter); background: var(--mar); color: #FFFFFF; }
 .graph-context .eyebrow { color: rgba(255,255,255,.68); }
 .graph-heading { max-width: 34ch; margin-top: 14px; font-size: clamp(25px,3vw,40px); line-height: 1.05; font-weight: 600; letter-spacing: -.035em; }

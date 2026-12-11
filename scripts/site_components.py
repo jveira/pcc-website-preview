@@ -55,7 +55,7 @@ NAV = [
 PROGRAM_NAV = load("programs.json")["items"]
 
 
-def head(meta, title, description, path, noindex=False):
+def head(meta, title, description, path, noindex=False, social_image=None):
     s = meta["social"]
     canonical = meta["domain"].rstrip("/") + path
     program_previews = {
@@ -65,7 +65,7 @@ def head(meta, title, description, path, noindex=False):
         "/earthquake-relief/": ("og-earthquake-relief.jpg", "PCC earthquake response and long-term recovery in Colombia"),
         "/es/earthquake-relief/": ("og-earthquake-relief-es.jpg", "Respuesta y recuperación tras el terremoto en Colombia, de Powerful Children Colombia"),
     }
-    og_filename, og_alt = program_previews.get(
+    og_filename, og_alt = social_image or program_previews.get(
         path,
         ("pcc-social-preview.jpg", "Children in a Powerful Children Colombia partner program, with the organization logo"),
     )
@@ -79,7 +79,7 @@ def head(meta, title, description, path, noindex=False):
 {robots}<title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(canonical)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{'article' if social_image else 'website'}">
 <meta property="og:site_name" content="{esc(meta['name'])}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">

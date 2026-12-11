@@ -461,7 +461,7 @@ def gate_product_ux(pages, failures):
                                "Read letters from the PCC team and watch films from the people leading the programs."],
         "about/index.html": ["team-directory", "person-bio", "values-grid",
                               "Our partners and collaborators", "Julio Jaramillo",
-                              "Enzo Peto", "Alejandro Ochoa", "Javier Espinosa", "Jaime Veira", "Julicore"],
+                              "Enzo Petto", "Alejandro Ochoa", "Javier Espinosa", "Jaime Veira", "Julicore"],
         "donate/index.html": ["id=\"donation-form\"", "donorbox-frame", "https://donorbox.org/widgets.js",
                               'campaign="powerful-children-colombia-donation-form"', 'type="donation_form"',
                               'enable-auto-scroll="true"', "methods-section",
