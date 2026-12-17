@@ -12,6 +12,10 @@ on:
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
+concurrency:
+  group: pcc-production
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -42,5 +46,6 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
+          echo "$GITHUB_SHA" > site/published.txt
           # Keep the deployer on the CLI version that accepts the current Vercel token format.
           npx --yes vercel@59.7.0 deploy site --prod --project pcc-website-preview --token "$VERCEL_TOKEN" --yes
