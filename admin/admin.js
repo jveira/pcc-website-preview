@@ -11,9 +11,9 @@
   const RECORD_FIELDS = {
     programs: [
       ['slug', 'Slug', 'input', true], ['name', 'Program name', 'input'], ['localName', 'Local name', 'input'], ['localNameTranslation', 'English translation', 'input'],
-      ['summary', 'Summary', 'textarea', false, true], ['tagline', 'Tagline', 'textarea', false, true], ['place', 'Place', 'input'], ['department', 'Department', 'input'],
+      ['narrativeTitle', 'Story heading', 'input'], ['narrativeLeft', 'Story (first part)', 'paragraphs', false, true], ['narrativeRight', 'Story (second part)', 'paragraphs', false, true], ['summary', 'Summary', 'textarea', false, true], ['tagline', 'Tagline', 'textarea', false, true], ['place', 'Place', 'input'], ['department', 'Department', 'input'],
       ['programSince', 'Program since', 'input'], ['launchLabel', 'Launch label', 'input'], ['status', 'Status', 'input'], ['pccRole', 'PCC role', 'textarea', false, true],
-      ['funding', 'Funding', 'input'], ['discipline', 'Discipline', 'input'], ['childrenLabel', 'Children label', 'input'], ['organization', 'Organization key', 'input'],
+      ['funding', 'Funding', 'input'], ['discipline', 'Discipline', 'input'], ['childrenLabel', 'Children label', 'input'], ['organization', 'Organization key', 'input', true],
       ['heroImage', 'Hero image filename', 'input'], ['heroAlt', 'Hero image alt text', 'textarea', false, true], ['featureImage', 'Feature image filename', 'input'],
       ['featureAlt', 'Feature image alt text', 'textarea', false, true], ['featureCompanionImage', 'Companion image filename', 'input'], ['featureCompanionAlt', 'Companion image alt text', 'textarea', false, true],
       ['communities', 'Communities', 'list', false, true], ['gallery', 'Gallery', 'gallery', false, true], ['source', 'Source', 'textarea', false, true]
@@ -21,7 +21,7 @@
     stories: [
       ['slug', 'Slug', 'input', true], ['type', 'Type', 'input', true], ['title', 'Title', 'input'], ['theme', 'Theme', 'input'], ['dateLabel', 'Date label', 'input'], ['year', 'Year', 'input'],
       ['heroImage', 'Hero image filename', 'input'], ['heroAlt', 'Hero image alt text', 'textarea', false, true], ['summary', 'Summary', 'textarea', false, true],
-      ['body', 'Body paragraphs (one paragraph per line)', 'paragraphs', false, true], ['videoUrl', 'Video URL', 'input'], ['meta', 'Film metadata', 'textarea', false, true], ['program', 'Program key', 'input'], ['source', 'Source', 'textarea', false, true]
+      ['author', 'Author', 'input'], ['socialImage', 'Social sharing image', 'input'], ['blocks', 'Article content', 'blocks', false, true], ['body', 'Body paragraphs (separate with a blank line)', 'paragraphs', false, true], ['videoUrl', 'Video URL', 'input'], ['meta', 'Film metadata', 'textarea', false, true], ['program', 'Program key', 'input'], ['source', 'Source', 'textarea', false, true]
     ],
     years: [
       ['year', 'Year', 'input', true], ['scope', 'Scope', 'input', true], ['program', 'Program key', 'input'], ['children', 'Children reached', 'input'], ['raised', 'Funds raised', 'input'],
@@ -96,7 +96,7 @@
 
   const $ = (selector) => document.querySelector(selector);
   const state = { key: sessionStorage.getItem('pcc-cms-key') || '', files: {}, dirty: new Set(), currentFile: null, currentRecord: 0, locale: 'en', rawFallback: false };
-  state.media = [];
+  state.media = []; state.uploads = {}; state.original = {}; state.revisions = {};
   const loginView = $('#login-view');
   const workspace = $('#workspace');
   const status = $('#connection-status');
@@ -136,8 +136,7 @@
   }
   function message(text = '', error = false) {
     editorMessage.className = `editor-message${error ? ' is-error' : ''}`;
-    if (error) editorMessage.textContent = text;
-    else editorMessage.innerHTML = text;
+    editorMessage.textContent = text;
   }
   function updateDraftStatus() {
     if (!draftStatus || !draftDetail || !discardButton) return;
@@ -212,9 +211,9 @@
   }
   function renderRecordPreview() {
     if (!recordPreview) return;
-    const href = recordPreviewPath(currentCollection(), getCurrentRecord());
+    const record=getCurrentRecord();const href=recordPreviewPath(currentCollection(),record&&state.locale==='es'?{...record,slug:recordsFor(state.files[fileForLocale(state.currentFile,state.locale)])[state.currentRecord]?.key}:record);
     recordPreview.hidden = !href;
-    if (href) recordPreview.href = href;
+    if (href) recordPreview.href = (state.locale==='es'?'/es':'')+href;
   }
   function setNestedRecord(data, key, record) {
     if (Array.isArray(data.items)) data.items[Number(key)] = record;
@@ -248,7 +247,7 @@
       stateInput.value = JSON.stringify(entries, null, 2);
       stateInput.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    const previewSrc = (filename) => filename && (filename.startsWith('/') || /^https?:\/\//i.test(filename)) ? filename : `/assets/img/${filename}`;
+    const previewSrc = (filename) => state.uploads[filename] || (filename && (filename.startsWith('/') || /^https?:\/\//i.test(filename)) ? filename : `/assets/img/${filename}`);
     function renderRows() {
       list.innerHTML = '';
       entries.forEach((entry, index) => {
@@ -268,7 +267,7 @@
           picker.addEventListener('change', () => { entries[index].image = picker.value; updateImage(); sync(); });
           image.addEventListener('error', () => { image.classList.add('is-missing'); });
           image.addEventListener('load', () => { image.classList.remove('is-missing'); });
-          media.append(image, picker); updateImage();
+          media.append(image, picker); attachUpload(media, filename=>{ const o=document.createElement('option');o.value=filename;o.textContent=filename;picker.append(o);picker.value=filename;entries[index].image=filename;image.src=state.uploads[filename];sync();}); updateImage();
           const copy = document.createElement('div'); copy.className = 'structured-row-copy';
           const alt = document.createElement('input'); alt.type = 'text'; alt.value = entry?.alt || ''; alt.placeholder = 'Describe the photo'; alt.setAttribute('aria-label', `Alt text for photo ${index + 1}`);
           alt.addEventListener('input', () => { entries[index].alt = alt.value; sync(); });
@@ -288,7 +287,52 @@
     return field;
   }
 
+  function makeBlocksField(name, label, value) {
+    const field = document.createElement('div'); field.className = 'field field--wide';
+    const heading = document.createElement('h2'); heading.textContent = label; field.append(heading);
+    const hidden = document.createElement('textarea'); hidden.hidden = true; hidden.dataset.field = name; hidden.dataset.fieldType = 'json'; field.append(hidden);
+    const entries = clone(value || []); const list = document.createElement('div'); list.className = 'object-list'; field.append(list);
+    const sync = () => { hidden.value = JSON.stringify(entries); state.dirty.add(fileForLocale(state.currentFile,state.locale)); updateSaveButton(); };
+    function draw() {
+      list.replaceChildren();
+      entries.forEach((block,i) => {
+        const row = document.createElement('article'); row.className = 'object-row';
+        const title = document.createElement('strong'); title.textContent = (i+1)+'. '+block.type; row.append(title);
+        const edit = (key,label,multi=false) => { const control = document.createElement('label'); control.textContent=label; const input=document.createElement(multi?'textarea':'input'); input.value=block[key]||''; input.addEventListener('input',()=>{block[key]=input.value;sync();}); control.append(input); row.append(control); return input; };
+        if(block.type==='image'){
+          const picker=edit('image','Photo filename'); edit('alt','Photo description (required)');
+          const img=document.createElement('img'); img.className='collection-control-preview'; img.alt=''; img.src=collectionMediaSrc(block.image); row.append(img);
+          attachUpload(row, (filename, width, height)=>{block.image=filename;block.width=width;block.height=height;picker.value=filename;img.src=collectionMediaSrc(filename);sync();});
+          picker.readOnly=true;
+        } else edit('text',block.type==='heading'?'Heading':'Paragraph',block.type==='paragraph');
+        const actions=document.createElement('div'); actions.className='structured-actions';
+        [['Up',()=>{if(i>0){[entries[i-1],entries[i]]=[entries[i],entries[i-1]];draw();sync();}}],['Down',()=>{if(i<entries.length-1){[entries[i+1],entries[i]]=[entries[i],entries[i+1]];draw();sync();}}],['Remove',()=>{entries.splice(i,1);draw();sync();}]].forEach(([label,fn])=>{const b=document.createElement('button');b.type='button';b.className='structured-add';b.textContent=label;b.onclick=fn;actions.append(b);});
+        row.append(actions); list.append(row);
+      });
+    }
+    ['paragraph','heading','image'].forEach(type=>{const b=document.createElement('button');b.type='button';b.className='structured-add';b.textContent='Add '+type;b.onclick=()=>{entries.push(type==='image'?{type,image:'',alt:'',width:0,height:0}:{type,text:''});draw();sync();};field.append(b);});
+    hidden.value=JSON.stringify(entries);draw();return field;
+  }
+  function attachUpload(parent, apply) {
+    const label=document.createElement('label'); label.className='field-help'; label.textContent='Upload a photo (JPEG, PNG, WebP, max 2 MB)';
+    const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';label.append(input);parent.append(label);
+    input.addEventListener('change',async()=>{try{
+      const file=input.files[0];if(!file)return;
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>2000000)throw Error('Choose a JPEG, PNG, or WebP under 2 MB.');
+      const bitmap=await createImageBitmap(file);const width=bitmap.width,height=bitmap.height;bitmap.close();
+      const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});
+      const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
+      const filename='cms-'+crypto.randomUUID()+'.'+ext;
+      if(Object.values(state.uploads).reduce((n,d)=>n+d.length,0)+data.length>3300000)throw Error('Publish the current photos before adding more.');state.uploads[filename]=data;state.media.push(filename);apply(filename,width,height);message('Photo staged. It will upload when you publish.');
+    }catch(e){message(e.message,true);}finally{input.value='';}});
+  }
+  function commitActive() {
+    if(!state.currentFile)return;
+    if(!state.dirty.has(fileForLocale(state.currentFile,state.locale)))return;
+    commitRecordInputs();commitStructuredInput();commitRawInput();
+  }
   function makeField(name, label, type, readonly, wide, value) {
+    if (type === 'blocks') return makeBlocksField(name, label, value);
     if (type === 'gallery' || type === 'list') return makeStructuredField(name, label, type, wide, value);
     const field = document.createElement('div');
     field.className = `field${wide ? ' field--wide' : ''}`;
@@ -309,7 +353,7 @@
     input.id = id; input.name = name; input.readOnly = Boolean(readonly); input.dataset.field = name;
     input.addEventListener('input', () => { state.dirty.add(fileForLocale(state.currentFile, state.locale)); updateSaveButton(); });
     field.append(input);
-    if (imageField) {
+    if (imageField && !readonly) {
       const picker = document.createElement('select');
       picker.className = 'field-media-picker';
       picker.setAttribute('aria-label', `Choose an existing site photo for ${label}`);
@@ -333,13 +377,14 @@
       const updatePreview = () => {
         const source = String(input.value || '').trim();
         if (!source) { preview.hidden = true; image.removeAttribute('src'); return; }
-        image.src = source.startsWith('/') || /^https?:\/\//i.test(source) ? source : `/assets/img/${source}`;
+        image.src = state.uploads[source] || (source.startsWith('/') || /^https?:\/\//i.test(source) ? source : `/assets/img/${source}`);
         preview.hidden = false;
       };
       image.addEventListener('error', () => { preview.classList.add('is-missing'); previewLabel.textContent = 'Image not found in the site assets'; });
       image.addEventListener('load', () => { preview.classList.remove('is-missing'); previewLabel.textContent = 'Image preview'; });
       input.addEventListener('input', updatePreview);
       field.append(preview);
+      attachUpload(field, filename=>{input.value=filename;input.dispatchEvent(new Event('input',{bubbles:true}));});
       updatePreview();
     }
     if (readonly) { const help = document.createElement('p'); help.className = 'field-help'; help.textContent = 'Structural key. Change this only with a planned content migration.'; field.append(help); }
@@ -360,7 +405,7 @@
   }
   function collectionMediaSrc(filename) {
     const source = String(filename || '').trim();
-    return !source ? '' : (source.startsWith('/') || /^https?:\/\//i.test(source) ? source : `/assets/img/${source}`);
+    return !source ? '' : state.uploads[source] || (source.startsWith('/') || /^https?:\/\//i.test(source) ? source : `/assets/img/${source}`);
   }
   function makeCollectionControl(field, target, sync, labelPrefix) {
     const wrapper = document.createElement('label');
@@ -393,7 +438,7 @@
       preview.className = 'collection-control-preview'; preview.alt = ''; preview.loading = 'lazy'; preview.decoding = 'async';
       const updatePreview = () => { preview.src = collectionMediaSrc(input.value); preview.hidden = !input.value.trim(); };
       input.addEventListener('input', updatePreview);
-      wrapper.append(preview); updatePreview();
+      wrapper.append(preview); attachUpload(wrapper, filename=>{input.value=filename;update();updatePreview();}); updatePreview();
     }
     return wrapper;
   }
@@ -536,6 +581,7 @@
       form.append(makeField(name, label, type, readonly, wide, record[name]));
     });
     form.hidden = false;
+    $('#approve-story').hidden = !(collection.file==='stories.json' && state.locale==='en' && record.type==='article');
   }
   function renderRaw() {
     const data = state.files[fileForLocale(state.currentFile, state.locale)];
@@ -555,6 +601,7 @@
     $('#record-form').hidden = !collection || collection.mode !== 'records';
     structuredEditor.hidden = !collection || collection.mode !== 'structured';
     state.rawFallback = false;
+    $('#new-article').hidden=collection?.file!=='stories.json';$('#approve-story').hidden=true;
     if (recordPreview) recordPreview.hidden = true;
     previewButton.disabled = !collection;
     saveButton.disabled = !collection || state.dirty.size === 0;
@@ -566,7 +613,7 @@
       const select = $('#record-select');
       select.innerHTML = records.map(({ key, record }) => `<option value="${escapeHtml(key)}">${escapeHtml(recordLabel(record, key))}</option>`).join('');
       select.value = records[state.currentRecord]?.key || records[0]?.key || '';
-      select.onchange = () => { state.currentRecord = Math.max(0, records.findIndex((entry) => entry.key === select.value)); renderRecord(); renderRecordPreview(); };
+      select.onchange = () => { try{commitActive();}catch(e){message(e.message,true);select.value=records[state.currentRecord]?.key;return;} state.currentRecord = Math.max(0, records.findIndex((entry) => entry.key === select.value)); renderRecord(); renderRecordPreview(); };
       renderRecord();
       renderRecordPreview();
     } else if (collection.mode === 'structured') renderStructured();
@@ -651,7 +698,7 @@
     if (errors.length) throw new Error(`Please fix these items before saving:\n${errors.map((item) => `• ${item}`).join('\n')}`);
   }
   function commitRecordInputs() {
-    if (!state.currentFile || currentCollection()?.mode !== 'records') return;
+    if (!state.currentFile || currentCollection()?.mode !== 'records' || !getCurrentRecord()) return;
     const file = fileForLocale(state.currentFile, state.locale);
     const data = clone(state.files[file]);
     const record = clone(getCurrentRecord());
@@ -660,7 +707,7 @@
       if (input.dataset.fieldType === 'json') {
         try { record[name] = JSON.parse(input.value); } catch { throw new Error(`${name} must be valid JSON.`); }
       } else if (input.dataset.fieldType === 'paragraphs') record[name] = input.value.split(/\n\s*\n/).map((item) => item.trim()).filter(Boolean);
-      else record[name] = input.value;
+      else if (!input.readOnly) record[name] = typeof record[name]==='number' ? Number(input.value) : input.value;
     });
     const records = recordsFor(data);
     setNestedRecord(data, records[state.currentRecord].key, record);
@@ -692,7 +739,7 @@
           record[name] = JSON.parse(input.value);
         } else if (input.dataset.fieldType === 'paragraphs') {
           record[name] = input.value.split(/\n\s*\n/).map((item) => item.trim()).filter(Boolean);
-        } else record[name] = input.value;
+        } else if (!input.readOnly) record[name] = typeof record[name]==='number' ? Number(input.value) : input.value;
       });
       setNestedRecord(data, current.key, record);
       return data;
@@ -711,7 +758,7 @@
       return `<article class="preview-surface preview-surface--gold">${previewImage(record.heroImage, record.heroAlt)}<span class="preview-meta">${escapeHtml(record.place || '')} · ${escapeHtml(record.childrenLabel || '')}</span><h3>${escapeHtml(record.name || '')}</h3><p class="preview-meta">${escapeHtml(record.localName || '')}</p><p>${escapeHtml(record.summary || record.tagline || '')}</p></article>`;
     }
     if (collection.file === 'stories.json') {
-      const body = Array.isArray(record.body) ? record.body.slice(0, 2).map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('') : '';
+      const body = Array.isArray(record.blocks) ? record.blocks.map(b=>b.type==='image'?previewImage(b.image,b.alt):b.type==='heading'?`<h2>${escapeHtml(b.text)}</h2>`:`<p>${escapeHtml(b.text)}</p>`).join('') : Array.isArray(record.body) ? record.body.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('') : '';
       return `<article class="preview-surface">${previewImage(record.heroImage, record.heroAlt)}<span class="preview-meta">${escapeHtml(record.dateLabel || String(record.year || ''))}</span><h3>${escapeHtml(record.title || '')}</h3><p>${escapeHtml(record.summary || '')}</p>${body}</article>`;
     }
     const metrics = ['children', 'raised', 'programSpend', 'operating', 'programShare'].filter((key) => record[key]);
@@ -762,7 +809,7 @@
     state.key = key;
     try {
       const [data, media] = await Promise.all([api(), fetch('/admin/media.json', { cache: 'no-store' }).then((response) => response.ok ? response.json() : { items: [] }).catch(() => ({ items: [] }))]);
-      state.files = data.files;
+      state.files = data.files; state.original=clone(data.files); state.revisions=data.revisions||{}; state.uploads={};
       state.media = Array.isArray(media.items) ? media.items : [];
       state.dirty.clear();
       sessionStorage.setItem('pcc-cms-key', key);
@@ -777,7 +824,7 @@
   }
   async function saveDraft() {
     try {
-      commitRecordInputs(); commitStructuredInput(); commitRawInput();
+      commitActive();
       const changed = [...state.dirty].reduce((out, path) => { out[path] = state.files[path]; return out; }, {});
       if (!Object.keys(changed).length) return;
       validateDraft(changed);
@@ -785,11 +832,12 @@
       const summary = changedLabels.join(', ');
       if (!window.confirm(`Publish these changes to the live site?\n\n${summary}\n\nThe site will update after its build finishes.`)) return;
       saveButton.disabled = true; saveButton.textContent = 'Publishing…';
-      const response = await api('/api/cms', 'POST', { files: changed, message: `Update PCC content: ${[...state.dirty].map((path) => path.split('/').pop()).join(', ')}` });
-      state.dirty.clear();
+      const response = await api('/api/cms', 'POST', { files: changed, revisions:state.revisions, uploads:state.uploads, message: `Update PCC content: ${[...state.dirty].map((path) => path.split('/').pop()).join(', ')}` });
+      state.dirty.clear(); state.uploads={}; state.original=clone(state.files); Object.assign(state.revisions,response.revisions||{});
       updateSaveButton();
+      if (response.published) sessionStorage.removeItem('pcc-draft');
       if (response.published) message('Published. The live site is rebuilding now.');
-      else if (response.pullRequestUrl) message(`Saved. <a href="${response.pullRequestUrl}" target="_blank" rel="noreferrer">Open the draft</a>.`);
+      else if (response.pullRequestUrl) message('Saved as a GitHub draft.');
       else message('Saved here. Rebuild the site to see your change in the preview.');
     } catch (error) { message(error.message, true); updateSaveButton(); }
   }
@@ -819,11 +867,11 @@
       if (!saveButton.disabled) saveDraft();
     }
   });
-  signOut.addEventListener('click', () => { sessionStorage.removeItem('pcc-cms-key'); state.key = ''; showLogin(); $('#editor-key').focus(); });
+  signOut.addEventListener('click', () => { sessionStorage.removeItem('pcc-cms-key'); state.key = ''; state.files={};state.original={};state.uploads={};state.dirty.clear();sessionStorage.removeItem('pcc-draft');$('#editor-key').value='';showLogin(); $('#editor-key').focus(); });
   discardButton?.addEventListener('click', () => {
     if (!state.dirty.size) return;
     if (!window.confirm('Discard the unsaved changes in this editor?')) return;
-    state.dirty.clear();
+    state.dirty.clear();state.files=clone(state.original);state.uploads={};
     updateSaveButton();
     renderEditor();
     message('Unsaved changes discarded.');
@@ -835,14 +883,33 @@
   });
   $('#collection-nav').addEventListener('click', (event) => {
     const button = event.target.closest('[data-collection]'); if (!button) return;
-    if (state.dirty.size && !window.confirm('You have unsaved changes. Leave this collection?')) return;
+    try{commitActive();}catch(e){message(e.message,true);return;}
     state.currentFile = button.dataset.collection; state.currentRecord = 0; renderEditor(); message();
   });
   $('#locale-select').addEventListener('change', (event) => {
-    if (state.dirty.size && !window.confirm('You have unsaved changes. Switch language?')) { event.target.value = state.locale; return; }
-    state.locale = event.target.value; state.currentRecord = 0; renderEditor();
+    try{commitActive();}catch(e){message(e.message,true);event.target.value=state.locale;return;}
+    const oldRecord=getCurrentRecord();const oldKey=state.locale==='es'?recordsFor(state.files[fileForLocale(state.currentFile,state.locale)])[state.currentRecord]?.key:oldRecord?.slug;state.locale = event.target.value; state.currentRecord = Math.max(0,recordsFor(state.files[fileForLocale(state.currentFile,state.locale)]).findIndex(x=>x.key===oldKey||x.record.slug===oldKey)); renderEditor();
   });
   saveButton.addEventListener('click', saveDraft);
+  $('#new-article').addEventListener('click',()=>{
+    try{commitActive(); const title=prompt('English article title');if(!title)return;
+    const slug=title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    if(!slug||state.files['stories.json'].items.some(x=>x.slug===slug))throw Error('Choose a unique title.');
+    const base={slug,type:'article',title,author:'',summary:'',heroImage:'',heroAlt:'',socialImage:'',consentStatus:'pending',blocks:[]};
+    state.files['stories.json'].items.unshift(base);state.files['es/stories.json'].items={ [slug]:{title:'',summary:'',heroAlt:'',blocks:[]}, ...state.files['es/stories.json'].items };
+    state.dirty.add('stories.json');state.dirty.add('es/stories.json');state.currentFile='stories.json';state.locale='en';$('#locale-select').value='en';state.currentRecord=0;renderEditor();updateSaveButton();
+    }catch(e){message(e.message,true);}
+  });
+  $('#approve-story').addEventListener('click',()=>{
+    try{commitActive();const record=getCurrentRecord();if(state.locale!=='en'||record?.type!=='article')throw Error('Choose an English article.');
+      if(!confirm('Confirm PCC has permission to publish the story and every photograph, including images of children.'))return;
+      record.consentStatus='cleared';record.consentNote='PCC editor confirmed permission for the story and photos.';state.dirty.add('stories.json');updateSaveButton();message('Permission recorded. Publish when both languages are ready.');
+    }catch(e){message(e.message,true);}
+  });
+  $('#save-local-draft').addEventListener('click',()=>{try{commitActive();if(Object.keys(state.uploads).length)throw Error('Photo drafts must be published in this session; saving photos locally is not supported.');sessionStorage.setItem('pcc-draft',JSON.stringify({files:Object.fromEntries([...state.dirty].map(p=>[p,state.files[p]])),revisions:state.revisions}));message('Draft saved in this browser tab. Not published.');}catch(e){message(e.message,true);}});
+  $('#restore-local-draft').addEventListener('click',()=>{try{const d=JSON.parse(sessionStorage.getItem('pcc-draft')||'null');if(!d)throw Error('No saved draft.');for(const p of Object.keys(d.files)){if(d.revisions[p]!==state.revisions[p])throw Error('The site changed since this draft was saved. Reload and reapply your edits.');}Object.assign(state.files,d.files);Object.keys(d.files).forEach(p=>state.dirty.add(p));renderEditor();updateSaveButton();message('Draft restored.');}catch(e){message(e.message,true);}});
+  $('#rollback-content').addEventListener('click',async()=>{try{if(!state.currentFile)throw Error('Choose a collection first.');commitActive();const path=fileForLocale(state.currentFile,state.locale);const result=await api('/api/cms?history='+encodeURIComponent(path));const selected=prompt('Choose a previous version by number:\n'+result.history.map((h,i)=>(i+1)+'. '+h.date+' '+h.message).join('\n'));if(!selected)return;const h=result.history[Number(selected)-1];if(!h)throw Error('Select a valid version.');const previous=await api('/api/cms?history='+encodeURIComponent(path)+'&revision='+encodeURIComponent(h.sha));state.files[path]=previous.data;state.dirty.add(path);state.currentRecord=0;renderEditor();updateSaveButton();message('Previous version loaded into draft. Review before publishing.');}catch(e){message(e.message,true);}});
+
 
   if (state.key) connect(state.key); else showLogin();
 })();
