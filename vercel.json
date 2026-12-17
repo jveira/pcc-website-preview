@@ -1,4 +1,6 @@
 {
+  "buildCommand": "mkdir -p site && cp -R assets site/assets && python3 scripts/build_site.py && python3 scripts/check_site.py && rm -f site/api/cms.js && echo $VERCEL_GIT_COMMIT_SHA > site/published.txt",
+  "outputDirectory": "site",
   "trailingSlash": true,
   "redirects": [
     { "source": "/alpha-fc/", "destination": "/programs/alpha-fc/", "permanent": true },
