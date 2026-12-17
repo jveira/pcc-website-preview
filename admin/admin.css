@@ -106,6 +106,11 @@ a { color: inherit; text-decoration: none; }
 .record-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; padding-top: 24px; }
 .field-group-heading { grid-column: 1 / -1; margin-top: 12px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--cyan); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .field-group-heading:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.article-summary-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+#article-content { scroll-margin-top: 96px; }
+@media (max-width: 960px) {
+  #article-content { scroll-margin-top: 160px; }
+}
 .field { display: grid; align-content: start; gap: 7px; }
 .field--wide { grid-column: 1 / -1; }
 .field label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }

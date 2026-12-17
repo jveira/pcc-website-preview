@@ -576,6 +576,25 @@
       }
       form.append(makeField(name, label, type, readonly, wide, record[name]));
     });
+    const summary = form.querySelector('label[for="field-summary"]');
+    const content = form.querySelector('[data-field="blocks"]')?.parentElement.querySelector('h2');
+    if (summary && content && collection.file === 'stories.json') {
+      const row = document.createElement('div');
+      row.className = 'article-summary-heading';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'primary-button';
+      edit.textContent = 'Edit full article';
+      content.id = 'article-content';
+      content.tabIndex = -1;
+      edit.setAttribute('aria-controls', content.id);
+      edit.addEventListener('click', () => {
+        content.focus({ preventScroll: true });
+        content.scrollIntoView({ block: 'start' });
+      });
+      summary.replaceWith(row);
+      row.append(summary, edit);
+    }
     form.hidden = false;
     $('#approve-story').hidden = !(collection.file==='stories.json' && state.locale==='en' && record.type==='article');
   }
