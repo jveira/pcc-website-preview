@@ -196,12 +196,18 @@
     return [];
   }
   function recordLabel(record, key) {
-    return record.name || record.title || record.slug || record.year || record.key || key;
+    const programName = state.currentFile === 'programs.json' && state.files['programs.json'].items.find(item => item.slug === key)?.name;
+    return record.name || record.title || programName || record.slug || record.year || record.key || key;
   }
   function recordPreviewPath(collection, record) {
     if (!collection || !record) return '';
     if (collection.file === 'programs.json' && record.slug) return `/programs/${encodeURIComponent(record.slug)}/`;
-    if (collection.file === 'stories.json' && record.slug) return `/stories/${encodeURIComponent(record.slug)}/`;
+    if (collection.file === 'stories.json' && record.slug) {
+      const original = state.original['stories.json'].items.find(item => item.slug === record.slug);
+      if (!original) return '';
+      if (original.type === 'film') return '/stories/';
+      return `/stories/${encodeURIComponent(record.slug)}/`;
+    }
     if (collection.file === 'years.json') return '/transparency/';
     return '';
   }
@@ -463,8 +469,9 @@
         actions.append(up, down, remove);
         row.append(heading, fields, actions); list.append(row);
       });
+      if (list.isConnected) refreshShortcuts();
     };
-    add.addEventListener('click', () => { items.push(blankItem()); render(); sync(); });
+    add.addEventListener('click', () => { items.push(blankItem()); render(); sync(); goToEditor(list.lastElementChild); });
     render();
     const wrapper = document.createElement('div'); wrapper.className = 'object-list-editor'; wrapper.append(list, add);
     return wrapper;
@@ -553,6 +560,49 @@
     sync(false);
     root.hidden = false;
   }
+  const jump = $('#jump-edit');
+  function goToEditor(target) {
+    target.classList.add('edit-target');
+    if (target.tabIndex < 0) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
+  }
+  function refreshShortcuts() {
+    const people = state.currentFile === 'people.json';
+    const root = people ? structuredEditor : $('#record-form');
+    jump.replaceChildren(new Option(people ? 'Find person' : 'Edit…', ''));
+    const destinations = [];
+    function add(label, target) {
+      if (!target) return;
+      jump.add(new Option(label, String(destinations.length)));
+      destinations.push(target);
+    }
+    add('Choose section', $('.workspace-nav'));
+    if (!people) add('Choose another item', $('#record-toolbar'));
+    add('Change language', $('.locale-select'));
+    if (people) {
+      root.querySelectorAll('.object-row-heading strong, .map-source, .structured-add').forEach(node => {
+        add(node.textContent, node.closest('.object-row, .map-row') || node);
+      });
+    } else {
+      add('Full article', $('#article-content'));
+      add('Full letter', $('#field-body')?.closest('.field'));
+      add('Program story', $('#field-narrativeLeft')?.closest('.field'));
+      add('Photo gallery', root.querySelector('[data-field="gallery"]')?.closest('.field'));
+      root.querySelectorAll('.field > label, .article-summary-heading label').forEach(label => {
+        if (!label.control?.readOnly && !['body','narrativeLeft'].includes(label.control?.name))
+          add(label.textContent, label.closest('.field'));
+      });
+    }
+    jump.onchange = () => {
+      const target = destinations[jump.value];
+      jump.value = '';
+      if (target) goToEditor(target);
+    };
+    $('#edit-tools').hidden = false;
+  }
+  $('#quick-preview').onclick = () => previewButton.click();
+  $('#quick-actions').onclick = () => goToEditor($('.editor-heading-actions'));
   function renderRecord() {
     const collection = currentCollection();
     const record = getCurrentRecord();
@@ -578,24 +628,25 @@
     });
     const summary = form.querySelector('label[for="field-summary"]');
     const content = form.querySelector('[data-field="blocks"]')?.parentElement.querySelector('h2');
-    if (summary && content && collection.file === 'stories.json') {
+    const destination = content || form.querySelector('#field-body, #field-narrativeLeft')?.closest('.field');
+    if (summary && destination) {
       const row = document.createElement('div');
       row.className = 'article-summary-heading';
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'primary-button';
-      edit.textContent = 'Edit full article';
-      content.id = 'article-content';
-      content.tabIndex = -1;
-      edit.setAttribute('aria-controls', content.id);
+      edit.textContent = content ? 'Edit full article' : record.body ? 'Edit full letter' : 'Edit program story';
+      destination.id = content ? 'article-content' : 'full-text';
+      destination.tabIndex = -1;
+      edit.setAttribute('aria-controls', destination.id);
       edit.addEventListener('click', () => {
-        content.focus({ preventScroll: true });
-        content.scrollIntoView({ block: 'start' });
+        goToEditor(destination);
       });
       summary.replaceWith(row);
       row.append(summary, edit);
     }
     form.hidden = false;
+    refreshShortcuts();
     $('#approve-story').hidden = !(collection.file==='stories.json' && state.locale==='en' && record.type==='article');
   }
   function renderRaw() {
@@ -609,7 +660,7 @@
     const data = state.files[file];
     $('#editor-kicker').textContent = `${collection?.label || 'Collection'} · ${state.locale === 'en' ? 'English' : 'Español'}`;
     $('#editor-title').textContent = collection?.label || 'Choose a section';
-    $('#editor-description').textContent = collection?.description || 'Select a section on the left.';
+    $('#editor-description').textContent = collection?.description || 'Choose what you want to edit.';
     $('#empty-state').hidden = Boolean(collection);
     $('#record-toolbar').hidden = !collection || collection.mode !== 'records';
     $('#raw-editor').hidden = !collection || collection.mode !== 'raw';
@@ -631,7 +682,7 @@
       select.onchange = () => { try{commitActive();}catch(e){message(e.message,true);select.value=records[state.currentRecord]?.key;return;} state.currentRecord = Math.max(0, records.findIndex((entry) => entry.key === select.value)); renderRecord(); renderRecordPreview(); };
       renderRecord();
       renderRecordPreview();
-    } else if (collection.mode === 'structured') renderStructured();
+    } else if (collection.mode === 'structured') { renderStructured(); refreshShortcuts(); }
     else renderRaw();
     renderCollectionNav();
   }
@@ -768,9 +819,11 @@
   }
   function previewRecord(collection, data) {
     const records = recordsFor(data);
-    const record = records[state.currentRecord]?.record || records[0]?.record || {};
+    const entry = records[state.currentRecord] || records[0];
+    const base = state.locale === 'es' ? state.files[collection.file].items.find(item => item.slug === entry?.key) : null;
+    const record = { ...base, ...entry?.record };
     if (collection.file === 'programs.json') {
-      return `<article class="preview-surface preview-surface--gold">${previewImage(record.heroImage, record.heroAlt)}<span class="preview-meta">${escapeHtml(record.place || '')} · ${escapeHtml(record.childrenLabel || '')}</span><h3>${escapeHtml(record.name || '')}</h3><p class="preview-meta">${escapeHtml(record.localName || '')}</p><p>${escapeHtml(record.summary || record.tagline || '')}</p></article>`;
+      return `<article class="preview-surface preview-surface--gold">${previewImage(record.heroImage, record.heroAlt)}<span class="preview-meta">${escapeHtml(record.place || '')} · ${escapeHtml(record.childrenLabel || '')}</span><h3>${escapeHtml(record.name || '')}</h3><p class="preview-meta">${escapeHtml(record.localName || '')}</p><p>${escapeHtml(record.summary || record.tagline || '')}</p><h3>${escapeHtml(record.narrativeTitle || '')}</h3>${[...(record.narrativeLeft || []), ...(record.narrativeRight || [])].map(text => `<p>${escapeHtml(text)}</p>`).join('')}</article>`;
     }
     if (collection.file === 'stories.json') {
       const body = Array.isArray(record.blocks) ? record.blocks.map(b=>b.type==='image'?previewImage(b.image,b.alt):b.type==='heading'?`<h2>${escapeHtml(b.text)}</h2>`:`<p>${escapeHtml(b.text)}</p>`).join('') : Array.isArray(record.body) ? record.body.map(paragraph=>`<p>${escapeHtml(paragraph)}</p>`).join('') : '';
@@ -783,12 +836,12 @@
     const key = collection.file.replace('.json', '');
     if (key === 'people') {
       const groups = ['team', 'collaborators', 'partnerLeaders'].filter((group) => Array.isArray(data[group]));
-      if (groups.length) return groups.map((group) => `<article class="preview-surface"><span class="preview-meta">${escapeHtml(group)}</span><h3>${data[group].length} ${data[group].length === 1 ? 'person' : 'people'}</h3><ul class="preview-list">${data[group].slice(0, 8).map((person) => `<li>${escapeHtml(person.name || '')}<br><span class="preview-meta">${escapeHtml(person.role || '')}</span></li>`).join('')}</ul></article>`).join('');
+      if (groups.length) return groups.map((group) => `<article class="preview-surface"><span class="preview-meta">${escapeHtml(group)}</span><h3>${data[group].length} ${data[group].length === 1 ? 'person' : 'people'}</h3><ul class="preview-list">${data[group].map((person) => `<li>${escapeHtml(person.name || '')}<br><span class="preview-meta">${escapeHtml(person.role || '')}</span><p>${escapeHtml(person.bio || '')}</p></li>`).join('')}</ul></article>`).join('');
       const roleCount = isObject(data.roles) ? Object.keys(data.roles).length : 0;
       const bioCount = isObject(data.bios) ? Object.keys(data.bios).length : 0;
-      const roles = isObject(data.roles) ? Object.entries(data.roles).slice(0, 6) : [];
-      const bios = isObject(data.bios) ? Object.entries(data.bios).slice(0, 3) : [];
-      return `<article class="preview-surface"><span class="preview-meta">Español</span><h3>${roleCount} role translations</h3><ul class="preview-list">${roles.map(([source, translated]) => `<li>${escapeHtml(source)}<br><span class="preview-meta">${escapeHtml(translated)}</span></li>`).join('')}</ul><p>${bioCount} biography translations are ready to review.</p>${bios.length ? `<ul class="preview-list">${bios.map(([name, bio]) => `<li>${escapeHtml(name)}<br><span class="preview-meta">${escapeHtml(String(bio).slice(0, 120))}${String(bio).length > 120 ? '…' : ''}</span></li>`).join('')}</ul>` : ''}</article>`;
+      const roles = isObject(data.roles) ? Object.entries(data.roles) : [];
+      const bios = isObject(data.bios) ? Object.entries(data.bios) : [];
+      return `<article class="preview-surface"><span class="preview-meta">Español</span><h3>${roleCount} role translations</h3><ul class="preview-list">${roles.map(([source, translated]) => `<li>${escapeHtml(source)}<br><span class="preview-meta">${escapeHtml(translated)}</span></li>`).join('')}</ul><p>${bioCount} biography translations are ready to review.</p>${bios.length ? `<ul class="preview-list">${bios.map(([name, bio]) => `<li>${escapeHtml(name)}<br><span class="preview-meta">${escapeHtml(bio)}</span></li>`).join('')}</ul>` : ''}</article>`;
     }
     if (key === 'site') {
       const meta = data.meta || {}; const home = data.home || {}; const donate = data.donate || {};
@@ -923,7 +976,16 @@
   });
   $('#locale-select').addEventListener('change', (event) => {
     try{commitActive();}catch(e){message(e.message,true);event.target.value=state.locale;return;}
-    const oldRecord=getCurrentRecord();const oldKey=state.locale==='es'?recordsFor(state.files[fileForLocale(state.currentFile,state.locale)])[state.currentRecord]?.key:oldRecord?.slug;state.locale = event.target.value; state.currentRecord = Math.max(0,recordsFor(state.files[fileForLocale(state.currentFile,state.locale)]).findIndex(x=>x.key===oldKey||x.record.slug===oldKey)); renderEditor();
+    const oldRecord=getCurrentRecord();const oldKey=state.locale==='es'?recordsFor(state.files[fileForLocale(state.currentFile,state.locale)])[state.currentRecord]?.key:oldRecord?.slug;const next = event.target.value;
+    const index = recordsFor(state.files[fileForLocale(state.currentFile, next)]).findIndex(x => x.key === oldKey || x.record.slug === oldKey);
+    if (oldKey && index < 0) {
+      event.target.value = state.locale;
+      message('This item has no translation yet. You are still editing the same item.', true);
+      return;
+    }
+    state.locale = next;
+    state.currentRecord = Math.max(0, index);
+    renderEditor();
   });
   saveButton.addEventListener('click', saveDraft);
   $('#new-article').addEventListener('click',()=>{

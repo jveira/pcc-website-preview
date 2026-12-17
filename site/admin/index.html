@@ -47,7 +47,7 @@
           <div class="workspace-nav-heading">
             <div class="nav-heading-row"><p class="eyebrow">Site content</p><span class="small-chip">Live editor</span></div>
           </div>
-          <nav id="collection-nav" class="collection-nav"></nav>
+          <nav aria-label="Choose content" id="collection-nav" class="collection-nav"></nav>
         </aside>
 
         <section class="editor-workspace" aria-labelledby="editor-title">
@@ -55,7 +55,7 @@
             <div>
               <p id="editor-kicker" class="eyebrow">Collection</p>
               <h1 id="editor-title">Choose a section</h1>
-              <p id="editor-description" class="editor-description">Select a section on the left.</p>
+              <p id="editor-description" class="editor-description">Choose what you want to edit.</p>
             </div>
             <div class="editor-heading-actions">
               <label class="locale-select"><span>Language</span><select id="locale-select"><option value="en">English</option><option value="es">Español</option></select></label>
@@ -75,7 +75,7 @@
           <div id="record-toolbar" class="record-toolbar" hidden>
             <div class="record-toolbar-copy"><span>Current item</span><small id="record-count"></small></div>
             <select id="record-select" aria-label="Current item"></select>
-            <a id="record-preview" class="record-preview-link" href="/" target="_blank" rel="noreferrer" hidden>View page</a>
+            <a id="record-preview" class="record-preview-link" href="/" target="_blank" rel="noreferrer" hidden>View live page ↗</a>
           </div>
           <div id="record-form" class="record-form" hidden></div>
           <section id="structured-editor" class="structured-editor" hidden aria-label="Structured content editor"></section>
@@ -86,7 +86,12 @@
               <textarea id="raw-json" spellcheck="false" aria-label="Structured JSON content"></textarea>
             </details>
           </section>
-          <div id="empty-state" class="empty-state"><span class="empty-state-mark" aria-hidden="true">+</span><p>Choose a section on the left to start editing.</p></div>
+          <nav id="edit-tools" aria-label="Editing shortcuts" hidden>
+            <select id="jump-edit" aria-label="Jump to an editing section"></select>
+            <button type="button" class="secondary-button" id="quick-preview">Preview</button>
+            <button type="button" class="primary-button" id="quick-actions">Save options ↑</button>
+          </nav>
+          <div id="empty-state" class="empty-state"><span class="empty-state-mark" aria-hidden="true">+</span><p>Choose Programs, Stories &amp; films, or People to start editing.</p></div>
         </section>
       </section>
     </main>
