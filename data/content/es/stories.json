@@ -2,7 +2,7 @@
   "$comment": "Spanish overlay for stories.json, keyed by slug. DRAFT TRANSLATIONS of PCC's letters, faithful to the approved English passages; founder review required before production. Film titles stay in English (they are the published titles of the films on PCC's channel); film metadata and alt text are translated. familia poderosa stays as written.",
   "items": {
     "learning-is-a-two-way-street": {
-      "title": "Aprender va en doble vía: conoce a Enzo Petto",
+      "title": "Aprender  va en doble vía: conoce a Enzo Petto",
       "summary": "Enzo Petto está en el último año de secundaria y les enseña inglés a estudiantes en Colombia. En sus clases, la curiosidad y la cultura acercan a unos y otros. Mientras abre nuevas oportunidades para sus estudiantes, él también aprende de ellos.",
       "heroAlt": "Los estudiantes de Cabrera y Enzo saludan durante una clase virtual de inglés",
       "blocks": [
