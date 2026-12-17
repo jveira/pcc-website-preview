@@ -45,7 +45,7 @@ async function github(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = data.message ? `: ${data.message}` : '';
-    throw new Error(`GitHub request failed (${response.status})${detail}`);
+    throw Object.assign(new Error(`GitHub request failed (${response.status})${detail}`), {status: response.status});
   }
   return data;
 }
@@ -121,6 +121,31 @@ function verifySchema(path,value,current) {
   }
   if(path==='people.json' && (!Array.isArray(value.team)||!value.team.length||value.team.some(person=>!person.name?.trim()||!person.role?.trim())))throw Error('Every team member needs a name and role.');
 }
+// GitHub may still be calculating mergeability immediately after PR creation.
+// Retry the same PR only while both revisions remain pinned.
+async function publishPull(repo, base, expectedBase, pull) {
+  const path = `/repos/${repo}/pulls/${pull.number}`;
+  const changed = 'The site changed during publishing. Keep this tab open and compare your edits with the live page before trying again.';
+  for (const delay of [0, 500, 1000, 2000, 3000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    const current = await github(path);
+    if (current.head.sha !== pull.head.sha || current.base.ref !== base) throw Error(changed);
+    if (current.merged) return { merged: true, sha: current.merge_commit_sha };
+    if (current.state !== 'open' || current.base.sha !== expectedBase || current.mergeable === false) throw Error(changed);
+    if (current.mergeable !== true) continue;
+    try {
+      return await github(path + '/merge', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ merge_method: 'squash', sha: pull.head.sha })
+      });
+    } catch (error) {
+      if (error.status !== 405 || !/Base branch was modified/i.test(error.message)) throw error;
+    }
+  }
+  throw Error('Your edits were saved for review but are not live. Keep this tab open and contact the site owner. Please do not publish again.');
+}
+
 async function createDraft(files, message, revisions, uploads, editor) {
   const { repo, branch: base } = githubConfig();
   const ref = await github(`/repos/${repo}/git/ref/heads/${encodeURIComponent(base)}`);
@@ -174,15 +199,7 @@ async function createDraft(files, message, revisions, uploads, editor) {
       body: `This change was published from the PCC Content Editor by ${editor}.\n\nChanged files:\n${Object.keys(files).map((path) => `- ${path}`).join('\n')}\n\nThe branch and pull request are retained as the change record. The repository workflow runs the site checks and Vercel deployment.`
     })
   });
-  // The editor is intended for the PCC team, so a successful save publishes
-  // the approved content source instead of leaving a non-technical editor
-  // with a GitHub task. Keep the branch/PR as an audit trail, then merge it
-  // through GitHub's normal API. The Vercel deploy workflow watches main.
-  const merge = await github(`/repos/${repo}/pulls/${pull.number}/merge`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ merge_method: 'squash', sha: pull.head.sha })
-  });
+  const merge = await publishPull(repo, base, ref.object.sha, pull);
   if (!merge.merged) {
     throw new Error(`The draft was saved but could not be published${merge.message ? `: ${merge.message}` : '.'}`);
   }
