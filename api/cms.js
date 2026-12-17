@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 
 const ALLOWED_FILES = new Set([
-  'site.json', 'programs.json', 'stories.json', 'years.json', 'people.json', 'notice.json', 'claims.json',
-  'es/site.json', 'es/programs.json', 'es/stories.json', 'es/years.json', 'es/people.json', 'es/ui.json'
+  'programs.json', 'stories.json', 'people.json',
+  'es/programs.json', 'es/stories.json', 'es/people.json'
 ]);
 
 function send(res, status, body) {
@@ -20,14 +20,7 @@ function authorized(req) {
   for (const [name, digest] of Object.entries(named)) {
     if (typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) && crypto.timingSafeEqual(Buffer.from(hashed),Buffer.from(digest))) return name;
   }
-  const configured = [process.env.CMS_EDITOR_KEY || '', ...(process.env.CMS_EDITOR_KEYS || '').split(/[\s,]+/)]
-    .map((key) => key.trim())
-    .filter(Boolean);
-  return configured.some((expected) => {
-    const a = Buffer.from(expected);
-    const b = Buffer.from(String(provided));
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  }) ? 'Legacy editor' : false;
+  return false;
 }
 
 function githubConfig() {
@@ -126,9 +119,7 @@ function verifySchema(path,value,current) {
     if(!Array.isArray(value.items)||JSON.stringify(value.items.map(x=>x.slug))!==JSON.stringify(current.items.map(x=>x.slug)))throw Error('Existing program identifiers cannot change.');
     for(const a of value.items)if(!a.name||!Array.isArray(a.narrativeLeft)||!Array.isArray(a.narrativeRight))throw Error('Program needs a name and both story sections.');
   }
-  if(path==='site.json'){
-    for(const k of ['domain','donorboxUrl','donorboxCampaign','earthquakeDonorboxUrl','earthquakeDonorboxCampaign'])if(value.meta?.[k]!==current.meta?.[k])throw Error('Donation routing and site domain are owner-only settings.');
-  }
+  if(path==='people.json' && (!Array.isArray(value.team)||!value.team.length||value.team.some(person=>!person.name?.trim()||!person.role?.trim())))throw Error('Every team member needs a name and role.');
 }
 async function createDraft(files, message, revisions, uploads, editor) {
   const { repo, branch: base } = githubConfig();
@@ -150,6 +141,13 @@ async function createDraft(files, message, revisions, uploads, editor) {
           assertArticle(translated,true);
         }
       }
+    }
+  }
+  if (files['es/stories.json'] && !files['stories.json']) {
+    const original = await readSource('stories.json',ref.object.sha);
+    for (const article of original.data.items.filter(a=>a.type==='article' && a.consentStatus==='cleared')) {
+      const translated = files['es/stories.json'].items[article.slug];
+      if (!translated?.blocks?.length) throw Error('Keep a complete Spanish translation for each published article.');
     }
   }
   const branch = `cms/${new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14)}-${crypto.randomBytes(3).toString('hex')}`;
@@ -183,7 +181,7 @@ async function createDraft(files, message, revisions, uploads, editor) {
   const merge = await github(`/repos/${repo}/pulls/${pull.number}/merge`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ merge_method: 'squash' })
+    body: JSON.stringify({ merge_method: 'squash', sha: pull.head.sha })
   });
   if (!merge.merged) {
     throw new Error(`The draft was saved but could not be published${merge.message ? `: ${merge.message}` : '.'}`);

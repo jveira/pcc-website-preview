@@ -2,11 +2,7 @@
   const COLLECTIONS = [
     { file: 'programs.json', label: 'Programs', description: 'Names, descriptions, facts, photos, and galleries.', mode: 'records' },
     { file: 'stories.json', label: 'Stories & films', description: 'Letters, stories, films, and source notes.', mode: 'records' },
-    { file: 'years.json', label: 'Transparency years', description: 'Annual figures and report links.', mode: 'records' },
-    { file: 'notice.json', label: 'Notices', description: 'Time-sensitive notices in English and Spanish.', mode: 'raw' },
     { file: 'people.json', label: 'People', description: 'Team, collaborators, and partner leaders.', mode: 'structured' },
-    { file: 'site.json', label: 'Site settings', description: 'Mission, donation methods, and site-wide content.', mode: 'structured' },
-    { file: 'claims.json', label: 'Claims & sources', description: 'Public claims and where they come from.', mode: 'structured' }
   ];
   const RECORD_FIELDS = {
     programs: [
@@ -571,7 +567,7 @@
       notice: { title: 'Notice', purposeLead: 'Purpose', source: 'Source' }
     }[collection.file.replace('.json', '')] || {};
     fields.forEach(([name, label, type, readonly, wide]) => {
-      if (!(name in record) && name !== 'program') return;
+      if (!(name in record)) return;
       if (groupStarts[name]) {
         const heading = document.createElement('div');
         heading.className = 'field-group-heading';
@@ -822,6 +818,23 @@
       showLogin(error.message === 'This editor requires the PCC editor key.' ? 'That editor key did not work. Try again.' : error.message);
     }
   }
+  let pendingCommit;
+  async function checkDeployment(commit) {
+    if (!commit) return;
+    pendingCommit = commit;
+    for (let attempt = 0; attempt < 36; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 5000));
+      if (pendingCommit !== commit || state.dirty.size) return;
+      try {
+        const result = await fetch('/published.txt', {cache:'no-store'});
+        if (result.ok && (await result.text()).trim() === commit) {
+          message('Published. Your changes are live.');
+          return;
+        }
+      } catch (_) { /* Retry temporary network failures. */ }
+    }
+    message('Saved, but we could not confirm the live update. Check the page before publishing again.', true);
+  }
   async function saveDraft() {
     try {
       commitActive();
@@ -836,7 +849,10 @@
       state.dirty.clear(); state.uploads={}; state.original=clone(state.files); Object.assign(state.revisions,response.revisions||{});
       updateSaveButton();
       if (response.published) sessionStorage.removeItem('pcc-draft');
-      if (response.published) message('Published. The live site is rebuilding now.');
+      if (response.published) {
+        message('Changes saved. Checking the live site…');
+        checkDeployment(response.commitSha);
+      }
       else if (response.pullRequestUrl) message('Saved as a GitHub draft.');
       else message('Saved here. Rebuild the site to see your change in the preview.');
     } catch (error) { message(error.message, true); updateSaveButton(); }
@@ -867,7 +883,7 @@
       if (!saveButton.disabled) saveDraft();
     }
   });
-  signOut.addEventListener('click', () => { sessionStorage.removeItem('pcc-cms-key'); state.key = ''; state.files={};state.original={};state.uploads={};state.dirty.clear();sessionStorage.removeItem('pcc-draft');$('#editor-key').value='';showLogin(); $('#editor-key').focus(); });
+  signOut.addEventListener('click', () => { sessionStorage.removeItem('pcc-cms-key'); state.key = ''; state.files={};state.original={};state.uploads={};state.dirty.clear();sessionStorage.removeItem('pcc-draft');$('#editor-key').value='';location.reload(); });
   discardButton?.addEventListener('click', () => {
     if (!state.dirty.size) return;
     if (!window.confirm('Discard the unsaved changes in this editor?')) return;
